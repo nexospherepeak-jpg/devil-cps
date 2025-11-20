@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Devil CPS Checker</title>
+<link rel="icon" href="https://tse1.mm.bing.net/th/id/OIP._ynXj2dEYgXla5IWAoQ1twAAAA?rs=1&pid=ImgDetMain&o=7&rm=3">
+<style>
+  body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #0b0c1c, #1c1e2e); color: #e0e0e0; display:flex; flex-direction:column; align-items:center; padding:30px; margin:0; }
+  .container { background: #1e2230; border-radius: 20px; padding: 30px; width:100%; max-width:650px; box-shadow:0 12px 30px rgba(0,0,0,0.7); }
+  .header { text-align:center; margin-bottom:20px; }
+  .header img { width:120px; height:120px; border-radius:50%; animation: glow 3s ease-in-out infinite alternate; }
+  @keyframes glow { from { box-shadow:0 0 10px #6c5ce7; } to { box-shadow:0 0 35px #a29bfe; } }
+  .header h1 { font-size:28px; color:#a29bfe; margin-top:10px; }
+  button { padding:12px 20px; border:none; border-radius:12px; cursor:pointer; font-weight:bold; font-size:16px; margin:10px; transition:0.3s; }
+  #clickBtn { background:#6c5ce7; color:#fff; } #clickBtn:hover { background:#a29bfe; }
+  #resetBtn { background:#353b48; color:#fff; } #resetBtn:hover { background:#57606f; }
+  #downloadBtn { background:#00b894; color:#fff; } #downloadBtn:hover { background:#00ffab; }
+  #cpsGraph { margin-top:20px; }
+  .stats { margin-top:15px; font-size:16px; text-align:center; }
+  .footer-text { position:fixed; bottom:10px; right:15px; opacity:0.8; color:#a29bfe; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <img src="https://tse1.mm.bing.net/th/id/OIP._ynXj2dEYgXla5IWAoQ1twAAAA?rs=1&pid=ImgDetMain&o=7&rm=3" alt="Logo">
+    <h1>Devil CPS Checker</h1>
+  </div>
+  <div style="text-align:center;">
+    <button id="clickBtn">CLICK HERE!</button>
+    <button id="resetBtn">Reset</button>
+    <button id="downloadBtn">Download CSV</button>
+  </div>
+  <div class="stats">
+    <p>Total Clicks: <span id="totalClicks">0</span></p>
+    <p>Current CPS: <span id="currentCPS">0</span></p>
+  </div>
+  <canvas id="cpsGraph" width="600" height="250"></canvas>
+</div>
+<div class="footer-text">Devil Tier Testing Theme</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let totalClicks = 0;
+let cps = 0;
+let clicksPerSecond = [];
+let labels = [];
+let startTime = Date.now();
+let interval = 1000; // 1 second interval
+let hpChart;
+
+const ctx = document.getElementById('cpsGraph').getContext('2d');
+
+function updateChart() {
+  const now = Date.now();
+  const elapsed = Math.floor((now - startTime)/1000);
+  labels.push(elapsed + 's');
+  clicksPerSecond.push(cps);
+  if (labels.length > 30) { labels.shift(); clicksPerSecond.shift(); }
+  if(hpChart) hpChart.destroy();
+  hpChart = new Chart(ctx,{
+    type:'line',
+    data:{
+      labels: labels,
+      datasets:[{
+        label:'CPS per second',
+        data: clicksPerSecond,
+        backgroundColor:'rgba(108,92,231,0.2)',
+        borderColor:'#6c5ce7',
+        borderWidth:2,
+        fill:true,
+        tension:0.3,
+        pointBackgroundColor:'#a29bfe'
+      }]
+    },
+    options:{
+      responsive:true,
+      scales:{
+        y:{ beginAtZero:true, max:50, grid:{ color:'#2f3542' } },
+        x:{ grid:{ color:'#2f3542' } }
+      },
+      plugins:{ legend:{ labels:{ color:'#e0e0e0' } } }
+    }
+  });
+  cps=0; // reset CPS counter each second
+}
+
+document.getElementById('clickBtn').addEventListener('click', ()=>{
+  totalClicks++;
+  cps++;
+  document.getElementById('totalClicks').innerText = totalClicks;
+  document.getElementById('currentCPS').innerText = cps;
+});
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  totalClicks = 0;
+  cps = 0;
+  clicksPerSecond = [];
+  labels = [];
+  startTime = Date.now();
+  document.getElementById('totalClicks').innerText = 0;
+  document.getElementById('currentCPS').innerText = 0;
+  if(hpChart) hpChart.destroy();
+});
+
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  let csvContent = "data:text/csv;charset=utf-8,Second,CPS\n";
+  for(let i=0;i<labels.length;i++){
+    csvContent += labels[i]+','+clicksPerSecond[i]+'\n';
+  }
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download","cps_results.csv");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+});
+
+setInterval(updateChart, interval);
+</script>
+</body>
+</html>
